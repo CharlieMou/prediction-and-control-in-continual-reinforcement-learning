@@ -142,7 +142,20 @@ def option_grid_outputs(env, args, net, device, reference_observation):
 	return valid, policy_maps, value_maps
 
 
-def option_visualization(env, args, net, device, reference_observation, step):
+def option_visualization(
+	env,
+	args,
+	net,
+	device,
+	reference_observation,
+	step,
+	*,
+	value_key="option_visualization/option_value_heatmap",
+	policy_key="option_visualization/intra_option_greedy_policy",
+	value_title="Q_Omega(s, option {option})",
+	policy_title="Option {option}: greedy Q_o(s, a)",
+	value_label="option value",
+):
 	"""Build separate W&B images for option values and intra-option policies."""
 	os.environ.setdefault(
 		"MPLCONFIGDIR",
@@ -184,13 +197,13 @@ def option_visualization(env, args, net, device, reference_observation, step):
 			option_values[option], origin="lower", extent=(0, width, 0, height),
 			cmap="viridis", vmin=value_min, vmax=value_max, alpha=0.84,
 		)
-		axis.set_title(f"Q_Omega(s, option {option})")
+		axis.set_title(value_title.format(option=option))
 		axis.set_xlim(0, width)
 		axis.set_ylim(0, height)
 		axis.set_xticks([])
 		axis.set_yticks([])
 	value_figure.colorbar(
-		value_image, ax=list(value_axes[0]), shrink=0.80, label="option value"
+		value_image, ax=list(value_axes[0]), shrink=0.80, label=value_label
 	)
 	value_figure.suptitle(
 		f"Option values at step {step:,} | seed={args.seed} | "
@@ -221,7 +234,7 @@ def option_visualization(env, args, net, device, reference_observation, step):
 				color=color, edgecolor="white", linewidth=0.20,
 				width=0.009, pivot="middle",
 			)
-		axis.set_title(f"Option {option}: greedy Q_o(s, a)")
+		axis.set_title(policy_title.format(option=option))
 		axis.set_xlim(0, width)
 		axis.set_ylim(0, height)
 		axis.set_xticks([])
@@ -236,6 +249,6 @@ def option_visualization(env, args, net, device, reference_observation, step):
 	plt.close(policy_figure)
 
 	return {
-		"option_visualization/option_value_heatmap": value_wandb_image,
-		"option_visualization/intra_option_greedy_policy": policy_wandb_image,
+		value_key: value_wandb_image,
+		policy_key: policy_wandb_image,
 	}
